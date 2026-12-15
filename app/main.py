@@ -9,7 +9,8 @@ from app.db_session import get_db
 from app.models import Listing, Store
 from app.web import router
 
-app = FastAPI(title="Comparador de precios", docs_url=None, redoc_url=None)
+# No published API schema: the site is HTML pages, and the schema would only list routes.
+app = FastAPI(title="Comparador de precios", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 app.include_router(router)
 
@@ -29,6 +30,9 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     for name, value in SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
+    # Behind Render the scheme is https (proxy headers); locally it is plain http.
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 

@@ -239,3 +239,20 @@ def test_chart_axis_shows_hours_when_readings_are_from_the_same_day():
 def test_chart_axis_shows_only_dates_for_long_ranges():
     svg = history_svg({"A": [(T0, 1000), (T0 + timedelta(days=5), 900)]}, {"A": 1})
     assert ">15-12<" in svg and ">20-12<" in svg
+
+
+def test_https_responses_tell_browsers_to_keep_using_https():
+    from app.main import app as main_app
+
+    secure = TestClient(main_app, base_url="https://testserver").get("/static/style.css")
+    assert secure.headers["strict-transport-security"] == "max-age=31536000"
+    plain = TestClient(main_app).get("/static/style.css")  # local http: no HSTS
+    assert "strict-transport-security" not in plain.headers
+
+
+def test_api_schema_is_not_published():
+    from app.main import app as main_app
+
+    client = TestClient(main_app)
+    for path in ("/openapi.json", "/docs", "/redoc"):
+        assert client.get(path).status_code == 404

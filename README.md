@@ -160,7 +160,7 @@ Límites del plan gratis, según la documentación de Render:
 
 ## Tests
 
-212 tests con pytest sobre una base PostgreSQL real de prueba. Cubren:
+214 tests con pytest sobre una base PostgreSQL real de prueba. Cubren:
 
 - Los conectores, con respuestas reales guardadas de cada tienda.
 - robots.txt, pausas y reintentos.
