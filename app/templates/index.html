@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{% if q %}{{ q }} · {% endif %}Comparador de precios{% endblock %}
+{% block content %}
+<nav class="cats" aria-label="Categorías">
+  {% set base_q = query_without_category %}
+  <a href="/?{{ base_q }}" class="chip{% if not filters.category %} on{% endif %}">Todo</a>
+  {% for key, label in CATEGORY_LABELS.items() %}
+  <a href="/?{{ base_q }}{% if base_q %}&amp;{% endif %}categoria={{ key }}" class="chip{% if filters.category == key %} on{% endif %}">
+    {{ label }} <span class="count">{{ counts[key] }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+<form class="filters" action="/" method="get">
+  {% if filters.q %}<input type="hidden" name="q" value="{{ filters.q }}">{% endif %}
+  {% if filters.category %}<input type="hidden" name="categoria" value="{{ filters.category }}">{% endif %}
+  <fieldset class="stores">
+    <legend>Tiendas</legend>
+    {% for s in stores %}
+    <label><input type="checkbox" name="tienda" value="{{ s.slug }}"{% if s.slug in filters.stores %} checked{% endif %}> {{ s.name }}{% if s.is_demo %} <span class="badge demo">DEMO</span>{% endif %}</label>
+    {% endfor %}
+  </fieldset>
+  <fieldset class="prices">
+    <legend>Precio</legend>
+    <label>Desde <input type="text" inputmode="numeric" name="desde" value="{{ filters.min_price or '' }}" placeholder="$0" size="8"></label>
+    <label>Hasta <input type="text" inputmode="numeric" name="hasta" value="{{ filters.max_price or '' }}" placeholder="sin límite" size="8"></label>
+  </fieldset>
+  <label class="sort">Ordenar
+    <select name="orden">
+      {% for key, label in SORTS.items() %}
+      <option value="{{ key }}"{% if filters.sort == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="stock"><input type="checkbox" name="sin_stock" value="true"{% if filters.include_unavailable %} checked{% endif %}> Incluir sin stock</label>
+  <button type="submit">Aplicar</button>
+  <a class="reset" href="/">Limpiar</a>
+</form>
+
+<p class="summary">
+  {{ total }} producto{{ '' if total == 1 else 's' }}
+  {% if filters.q %} para «{{ filters.q }}»{% endif %}
+  {% if filters.category %} en {{ CATEGORY_LABELS[filters.category] | lower }}{% endif %}
+</p>
+
+{% if results %}
+<ul class="grid">
+  {% for card in results %}
+  {% set best = card.best(filters.stores or none) %}
+  <li class="card">
+    <a href="/producto/{{ card.id }}">
+      <div class="thumb">
+        {% if card.image_url %}<img src="{{ card.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="noimg">Sin foto</span>{% endif %}
+        {% if card.drop_pct %}<span class="badge drop">▼ {{ card.drop_pct }}%</span>{% endif %}
+        {% if card.is_demo %}<span class="badge demo">DEMO</span>{% endif %}
+      </div>
+      <div class="info">
+        {% if card.brand %}<span class="brand">{{ card.brand }}</span>{% endif %}
+        <h2>{{ card.name }}</h2>
+        {% if best %}
+        <p class="price">{{ best.price | clp }}</p>
+        <p class="where">
+          {% if card.store_count > 1 %}Desde {{ best.store_name }} · en {{ card.store_count }} tiendas{% else %}{{ best.store_name }}{% endif %}
+        </p>
+        {% else %}
+        <p class="price out">Sin stock</p>
+        <p class="where">{{ card.offers | map(attribute='store_name') | unique | join(', ') }}</p>
+        {% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if pages > 1 %}
+<nav class="pager" aria-label="Páginas">
+  {% if page > 1 %}<a href="/?{{ query_without_page }}{% if query_without_page %}&amp;{% endif %}pagina={{ page - 1 }}">← Anterior</a>{% endif %}
+  <span>Página {{ page }} de {{ pages }}</span>
+  {% if page < pages %}<a href="/?{{ query_without_page }}{% if query_without_page %}&amp;{% endif %}pagina={{ page + 1 }}">Siguiente →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty">
+  <p>No hay productos con esos filtros.</p>
+  <p><a href="/">Ver todo el catálogo</a></p>
+</div>
+{% endif %}
+{% endblock %}

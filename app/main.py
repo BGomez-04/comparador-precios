@@ -1,25 +1,35 @@
-from collections.abc import Iterator
-from functools import lru_cache
+from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session
 
-from app.db import make_engine, make_session_factory
+from app.db_session import get_db
 from app.models import Listing, Store
-from app.settings import get_settings
+from app.web import router
 
-app = FastAPI(title="Comparador de precios")
+app = FastAPI(title="Comparador de precios", docs_url=None, redoc_url=None)
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+app.include_router(router)
+
+# Pages use no scripts; images come from the stores over https.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' https:; style-src 'self'; script-src 'none'; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
 
 
-@lru_cache
-def _session_factory() -> sessionmaker[Session]:
-    return make_session_factory(make_engine(get_settings().database_url))
-
-
-def get_db() -> Iterator[Session]:
-    with _session_factory()() as session:
-        yield session
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
 
 
 @app.get("/health")

@@ -1,6 +1,6 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 3 cerrada, esperando aprobación del commit.**
+Estado: **Fase 4 cerrada y commiteada. Sigue la fase 5.**
 Última actualización: 2026-12-15.
 
 Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
@@ -167,7 +167,7 @@ precio, se actualiza la demo y se ve el aviso.
 | 1 | Investigación y plan | ✅ |
 | 2 | Docker Compose, base de datos, migraciones, conector VTEX con Casa Royal de punta a punta y tests con respuestas guardadas | ✅ |
 | 3 | Conector Shopify, resto de las tiendas, reglas de categorías, agrupación y tests | ✅ |
-| 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | 3 |
+| 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | ✅ |
 | 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | 4 |
 | 6 | Tienda demo y prueba de "exactamente un aviso" | 5 |
 | 7 | Publicación, README con capturas, arquitectura y decisiones | 6-7 |
@@ -201,3 +201,16 @@ precio, se actualiza la demo y se ve el aviso.
   - Prueba real: el cliente bloqueó Dimarsa por su robots.txt. Se retiró
     de la configuración y su respuesta guardada se borró de los tests.
   - Decisión del usuario: seguir con 3 tiendas.
+- 2026-12-15: fase 4 cerrada. Hecho y probado:
+  - 134 tests pasan (26 nuevos: consultas, filtros, orden, páginas,
+    escape de datos de tiendas, hora de Chile, gráfico y marca de demo).
+  - Inicio con buscador, categorías con conteo, filtros por tienda y
+    precio, orden por precio o mayor baja, y opción de incluir sin stock.
+  - Ficha con foto, precio por tienda, mínimo registrado, link a la
+    tienda, gráfico SVG del historial y la misma información en tabla.
+  - Sin JavaScript. La política de seguridad del sitio bloquea scripts y
+    solo permite imágenes por https.
+  - Revisado en el navegador en escritorio y celular, modo claro y oscuro.
+    Los colores del gráfico pasan el validador de daltonismo.
+  - Pendiente por falta de datos: aún no hay bajas reales ni productos en
+    más de una tienda. Lo de varias tiendas se probó con datos sintéticos.

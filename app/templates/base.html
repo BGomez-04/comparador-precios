@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Comparador de precios{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="logo" href="/">Precios<span>Tech</span></a>
+      <form class="search" action="/" method="get" role="search">
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar: G305, JBL, monitor 27…" aria-label="Buscar productos" maxlength="100">
+        <button type="submit">Buscar</button>
+      </form>
+    </div>
+  </header>
+
+  {% if problem_stores %}
+  <div class="notice warn" role="status">
+    <div class="wrap">
+      <strong>⚠ Con problemas:</strong>
+      {% for s in problem_stores %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}.
+      Sus precios pueden estar desactualizados.
+    </div>
+  </div>
+  {% endif %}
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap foot">
+    <p>
+      Precios en pesos chilenos, leídos de los catálogos públicos de
+      {% for s in stores %}{{ s.name }}{% if s.is_demo %} (demo){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+      {% if last_update %}Última actualización: {{ last_update | local_time }} (hora de Chile).{% endif %}
+    </p>
+    <p>El precio final lo define cada tienda. Proyecto personal, sin relación con las tiendas.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · Comparador de precios{% endblock %}
+{% block content %}
+<p class="back"><a href="/">← Volver al catálogo</a></p>
+
+<article class="product">
+  <div class="photo">
+    {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" referrerpolicy="no-referrer">{% else %}<span class="noimg">Sin foto</span>{% endif %}
+  </div>
+  <div class="head">
+    {% if product.brand %}<span class="brand">{{ product.brand }}</span>{% endif %}
+    <h1>{{ product.name }}</h1>
+    <p class="cat">{{ CATEGORY_LABELS.get(product.category, product.category) }}</p>
+    {% if product.is_demo %}<p class="notice demo-note"><span class="badge demo">DEMO</span> Este producto es de la tienda de demostración. Sus precios no son reales.</p>{% endif %}
+    {% if best %}
+    <p class="price big">{{ best.price | clp }}</p>
+    <p class="where">Mejor precio hoy en {{ best.store_name }}{% if best.drop_pct %} · <span class="down">▼ {{ best.drop_pct }}% (antes {{ best.previous | clp }})</span>{% endif %}</p>
+    {% else %}
+    <p class="price big out">Sin stock</p>
+    {% endif %}
+    {% if lowest %}
+    <p class="lowest">Precio más bajo registrado: <strong>{{ lowest[0] | clp }}</strong> en {{ lowest[2] }}, el {{ lowest[1] | local_time }}.</p>
+    {% endif %}
+  </div>
+</article>
+
+<section>
+  <h2>Precio por tienda</h2>
+  <table class="offers">
+    <thead><tr><th>Tienda</th><th>Publicación</th><th class="num">Precio</th><th></th></tr></thead>
+    <tbody>
+    {% for o in offers %}
+    <tr{% if best and o.listing_id == best.listing_id %} class="best"{% endif %}>
+      <td>{{ o.store_name }}{% if o.store_is_demo %} <span class="badge demo">DEMO</span>{% endif %}</td>
+      <td class="title">{{ o.title }}</td>
+      <td class="num">
+        {% if o.price %}{{ o.price | clp }}{% if o.drop_pct %}<br><span class="down">▼ {{ o.drop_pct }}%</span>{% endif %}{% else %}<span class="out">Sin stock</span>{% endif %}
+      </td>
+      <td><a class="go" href="{{ o.url }}" rel="noopener noreferrer nofollow" target="_blank">Ver en tienda ↗</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Historial</h2>
+  {% if chart %}
+  <figure class="history">
+    {{ chart }}
+    {% if series_names | length > 1 %}
+    <figcaption class="legend">
+      {% for name in series_names %}<span class="key"><i class="sw s{{ slots[name] }}"></i>{{ name }}</span>{% endfor %}
+    </figcaption>
+    {% endif %}
+  </figure>
+  {% elif readings %}
+  <p class="muted">Aún hay una sola lectura. El gráfico aparece cuando haya más de una fecha.</p>
+  {% else %}
+  <p class="muted">Todavía no hay precios registrados para este producto.</p>
+  {% endif %}
+
+  {% if readings %}
+  <details class="table-view"{% if not chart %} open{% endif %}>
+    <summary>Ver lecturas en tabla ({{ readings | length }})</summary>
+    <table>
+      <thead><tr><th>Fecha (hora de Chile)</th><th>Tienda</th><th class="num">Precio</th></tr></thead>
+      <tbody>
+      {% for read_at, store_name, price in readings %}
+      <tr><td>{{ read_at | local_time }}</td><td>{{ store_name }}</td><td class="num">{{ price | clp }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

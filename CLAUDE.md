@@ -59,6 +59,8 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - `app/http.py`: robots.txt, pausas, timeout y reintentos de toda consulta a tiendas.
 - `app/validation.py`: limpieza de datos de tiendas y precios a entero.
 - `app/ingest.py`: guarda publicaciones y precios; fallos por tienda.
+- `app/web.py` + `app/templates/` + `app/static/`: páginas (sin JavaScript).
+  `app/catalog.py` hace las consultas; `app/charts.py` dibuja el historial en SVG.
 - `app/models.py` y `migrations/`: tablas (SQLAlchemy y Alembic).
 - `config/stores.toml`: tiendas y categorías que se leen.
 - `tests/fixtures/`: respuestas guardadas de tiendas reales.
