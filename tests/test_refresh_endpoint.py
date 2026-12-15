@@ -115,3 +115,19 @@ def test_real_thread_start_is_a_daemon(monkeypatch):
     monkeypatch.setattr(threading.Thread, "start", lambda self: started.append(self.daemon))
     tasks._start(lambda: None)
     assert started == [True]
+
+
+def test_a_demo_action_does_not_count_as_a_recent_update(client, runs, session_factory):
+    # Bug found on Render: resetting the demo saved a fetch run for the demo store,
+    # and the real update was skipped as "reciente".
+    with session_factory() as s:
+        demo = Store(slug="demo", name="Tienda Demo", platform="shopify",
+                     base_url="https://demo.preciostech.invalid", is_demo=True, consecutive_failures=0)
+        s.add(demo)
+        s.flush()
+        now = utcnow()
+        s.add(FetchRun(store_id=demo.id, started_at=now - timedelta(minutes=5), finished_at=now, ok=True))
+        s.commit()
+    response = client.post("/tareas/actualizar", headers=bearer())
+    assert response.status_code == 202 and response.json() == {"estado": "iniciada"}
+    assert len(runs) == 1

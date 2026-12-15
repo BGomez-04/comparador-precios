@@ -20,7 +20,7 @@ from app.cycle import run_cycle
 from app.demo import with_demo
 from app.db import make_engine, make_session_factory, utcnow
 from app.http import PoliteClient
-from app.models import FetchRun
+from app.models import FetchRun, Store
 from app.settings import get_settings
 from app.store_config import load_store_configs
 from app.telegram import TelegramSender
@@ -31,7 +31,10 @@ MAX_SLEEP_SECONDS = 15 * 60  # wake up regularly to re-check (e.g. after a manua
 
 def seconds_until_due(session_factory: sessionmaker[Session], interval: timedelta, now: datetime) -> float:
     with session_factory() as session:
-        last = session.scalar(select(func.max(FetchRun.started_at)))
+        # Only real stores: demo actions also record runs, but they are not a full update.
+        last = session.scalar(
+            select(func.max(FetchRun.started_at)).join(Store, Store.id == FetchRun.store_id).where(~Store.is_demo)
+        )
     if last is None:
         return 0.0
     return max(0.0, (last + interval - now).total_seconds())
