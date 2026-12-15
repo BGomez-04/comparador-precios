@@ -1,0 +1,17 @@
+# Stores to read. Store-specific details go here, never in the connectors.
+# VTEX categories are id paths from /api/catalog_system/pub/category/tree/3.
+
+[[store]]
+slug = "casaroyal"
+name = "Casa Royal"
+platform = "vtex"
+base_url = "https://www.casaroyal.cl"
+categories = [
+  "/1/13/",       # Audio > Audífonos
+  "/1/22/",       # Audio > Parlantes Bluetooth
+  "/3/26/143/",   # Computación > Accesorios y Periféricos > Mouse y Presentadores
+  "/3/26/146/",   # Computación > Accesorios y Periféricos > Teclados Computación
+  "/6/42/216/",   # Entretención > Gamer > Audífonos
+  "/6/42/220/",   # Entretención > Gamer > Monitores
+  "/6/42/221/",   # Entretención > Gamer > Mouse y Teclados
+]

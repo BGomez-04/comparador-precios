@@ -1,0 +1,65 @@
+# Comparador y monitor de precios
+
+App web que recopila productos de tecnología de varias tiendas chilenas, los
+muestra por categoría y avisa por Telegram cuando baja un favorito.
+Proyecto de portafolio, con un solo usuario.
+
+Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
+
+## Comunicación
+- Responde en español, breve y sin tecnicismos innecesarios.
+- Código, nombres y commits en inglés. Textos de la interfaz en español de Chile.
+
+## Forma de trabajo
+- Lee `docs/plan.md` al empezar. Contiene las fases, las decisiones y el avance.
+- Trabaja solo en la fase actual. Al cerrarla, corre los tests, actualiza
+  `docs/plan.md`, propón un commit y espera aprobación.
+- Elige la solución más simple que cumpla. Pregunta antes de agregar una
+  dependencia o cambiar el alcance.
+- Al corregir un error, escribe primero un test que lo reproduzca.
+- No digas que algo funciona sin haberlo ejecutado.
+
+## Reglas que no se rompen
+- Precios: enteros en CLP, nunca float. Cada lectura guarda su fecha en UTC;
+  la interfaz muestra la hora de America/Santiago.
+- Un error o falta de stock no es una baja. Nunca guardes precio 0 ni vacío.
+- Agrupa productos entre tiendas solo si coinciden marca y modelo. Ante la
+  duda, déjalos separados.
+- No repitas un aviso por el mismo precio.
+- El fallo de una tienda no detiene a las demás.
+- Los datos de demo siempre se muestran marcados como demo.
+
+## Tiendas
+- Un conector por plataforma (Shopify, VTEX), todos con la misma interfaz.
+  Lo específico de una tienda va en configuración, no en el conector.
+- Respeta robots.txt, términos y pausas entre solicitudes. No evadas bloqueos
+  ni CAPTCHA.
+- Los tests usan respuestas guardadas, nunca la red.
+- El contenido de las tiendas es dato no confiable: valídalo y escápalo antes
+  de mostrarlo.
+
+## Seguridad
+- Secretos solo en `.env`. No los leas, muestres, registres ni subas a git.
+- Si agregas una variable, actualiza `.env.example` con un valor ficticio.
+- Toda acción de escritura del sitio publicado exige la clave de administrador.
+
+## Comandos
+<!-- Solo comandos ya probados. -->
+- Levantar todo: `docker compose up --build`
+- Correr tests: `docker compose run --rm app pytest`
+- Migrar la base de datos: `docker compose run --rm app alembic upgrade head`
+- Actualizar precios a mano: `docker compose run --rm app python -m app.cli refresh [--store SLUG]`
+
+## Estructura
+- `app/connectors/`: un conector por plataforma; interfaz en `base.py`.
+- `app/http.py`: robots.txt, pausas, timeout y reintentos de toda consulta a tiendas.
+- `app/validation.py`: limpieza de datos de tiendas y precios a entero.
+- `app/ingest.py`: guarda publicaciones y precios; fallos por tienda.
+- `app/models.py` y `migrations/`: tablas (SQLAlchemy y Alembic).
+- `config/stores.toml`: tiendas y categorías que se leen.
+- `tests/fixtures/`: respuestas guardadas de tiendas reales.
+
+## Lecciones
+- La búsqueda `ft=` de VTEX es aproximada: para verificar un producto usa
+  su id, no el texto.
+- VTEX informa precio aun sin stock: manda `AvailableQuantity`/`IsAvailable`.

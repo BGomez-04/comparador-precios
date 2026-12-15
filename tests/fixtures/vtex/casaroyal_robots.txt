@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /img/*
+Disallow: /account/*
+Disallow: /login/*
+Disallow: /checkout/*
+Disallow: /busca/*
+Disallow: /buscapagina/*
+Disallow: /quick-view/*
+Disallow: /espiar/*
+
+Sitemap: https://www.casaroyal.cl/sitemap.xml
