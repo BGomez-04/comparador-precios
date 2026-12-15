@@ -4,7 +4,7 @@ Reúne audífonos, teclados, mouse y monitores de tres tiendas chilenas, guarda
 el historial de cada precio y avisa por **Telegram** cuando baja un producto
 que sigues.
 
-**Sitio:** _se agrega al publicar_ · Hecho con Python, FastAPI, PostgreSQL y Docker.
+Hecho con Python, FastAPI, PostgreSQL y Docker.
 
 ![Catálogo filtrado por mouse](docs/screenshots/catalogo.jpg)
 
