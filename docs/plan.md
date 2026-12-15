@@ -1,6 +1,6 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 7: código listo y probado; falta publicar (GitHub y Render).**
+Estado: **Fase 7 cerrada: publicado en Render con actualización automática cada 6 h. Proyecto completo.**
 Última actualización: 2026-12-15.
 
 Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
@@ -175,7 +175,7 @@ precios originales y reinicia los favoritos demo para repetir la prueba.
 | 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | ✅ |
 | 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | ✅ |
 | 6 | Tienda demo y prueba de "exactamente un aviso" | ✅ |
-| 7 | Publicación, README con capturas, arquitectura y decisiones | 6-7 |
+| 7 | Publicación, README con capturas, arquitectura y decisiones | 6-7 ✅ |
 
 ## 5. Pendiente de decidir
 
@@ -270,3 +270,13 @@ precios originales y reinicia los favoritos demo para repetir la prueba.
   - `render.yaml`, workflow de GitHub, README con capturas, arquitectura y
     decisiones.
   - Historial de git revisado antes de publicar: sin `.env` ni tokens.
+- 2026-12-15: publicado.
+  - Repositorio público: https://github.com/BGomez-04/comparador-precios
+  - Sitio: https://comparador-precios-k672.onrender.com
+  - Error encontrado al publicar: una acción en `/demo` guardaba una
+    actualización de la tienda demo y la actualización real se omitía como
+    "reciente". Corregido con su test (solo cuentan las tiendas reales).
+  - Primera actualización desde Render: Casa Royal 341 publicaciones
+    disponibles, Audiomusica 86, Acer Store 12. Ninguna tienda bloqueó.
+  - Actualización automática activa: secretos `SITE_URL` y `ADMIN_KEY` en
+    GitHub; la ejecución manual de prueba respondió HTTP 200 "reciente".
