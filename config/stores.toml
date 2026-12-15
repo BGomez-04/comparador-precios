@@ -15,3 +15,27 @@ categories = [
   "/6/42/220/",   # Entretención > Gamer > Monitores
   "/6/42/221/",   # Entretención > Gamer > Mouse y Teclados
 ]
+
+[[store]]
+slug = "audiomusica"
+name = "Audiomusica"
+platform = "vtex"
+base_url = "https://www.audiomusica.com"
+categories = [
+  "/9286/",       # Audífonos
+  "/9285/9332/",  # DJ > Audífonos
+  "/9288/9361/",  # Audio Hogar > Parlantes Portátiles
+  "/9288/9363/",  # Audio Hogar > Parlantes y Audio Hogar
+]
+
+[[store]]
+slug = "acerstore"
+name = "Acer Store"
+platform = "shopify"
+base_url = "https://www.acerstore.cl"
+brand = "Acer"  # vendor field mixes "Acer", "Acer Store Chile" and "Netnow"
+include_tags = [
+  "monitores", "monitores pc", "monitor gamer", "monitor tradicional",
+  "outlet monitores pc", "outlet - monitor gamer", "outlet - monitor pc",
+  "headset", "mouse", "accesorios",
+]

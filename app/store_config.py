@@ -15,6 +15,10 @@ class StoreConfig:
     base_url: str
     # VTEX category id paths to read, e.g. "/3/26/143/". Unused by Shopify.
     categories: tuple[str, ...] = ()
+    # Shopify: keep only products with at least one of these tags (empty = all).
+    include_tags: tuple[str, ...] = ()
+    # Brand for every product, for single-brand stores whose vendor field is unreliable.
+    brand: str | None = None
     is_demo: bool = False
 
     @property
@@ -42,6 +46,8 @@ def parse_store_configs(data: dict) -> list[StoreConfig]:
             platform=entry["platform"],
             base_url=entry["base_url"].rstrip("/"),
             categories=tuple(entry.get("categories", [])),
+            include_tags=tuple(entry.get("include_tags", [])),
+            brand=entry.get("brand"),
             is_demo=bool(entry.get("is_demo", False)),
         )
         if cfg.platform not in PLATFORMS:

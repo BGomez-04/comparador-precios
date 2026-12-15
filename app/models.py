@@ -39,6 +39,24 @@ class Store(Base):
         return self.consecutive_failures >= FAILURE_THRESHOLD
 
 
+class Product(Base):
+    """A product as we show it: one or more listings from different stores.
+
+    group_key is set when the listings were matched by brand and model; a product
+    without group_key holds a single listing that could not be matched safely.
+    """
+
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_key: Mapped[str | None] = mapped_column(String(200), unique=True)
+    brand: Mapped[str | None] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(300))
+    category: Mapped[str] = mapped_column(String(20))
+    image_url: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Listing(Base):
     """One product offer as published by one store."""
 
@@ -47,6 +65,8 @@ class Listing(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), index=True)
+    category: Mapped[str] = mapped_column(String(20), default="sin_clasificar")
     external_id: Mapped[str] = mapped_column(String(100))
     title: Mapped[str] = mapped_column(String(300))
     brand: Mapped[str | None] = mapped_column(String(100))

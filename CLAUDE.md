@@ -49,9 +49,13 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - Correr tests: `docker compose run --rm app pytest`
 - Migrar la base de datos: `docker compose run --rm app alembic upgrade head`
 - Actualizar precios a mano: `docker compose run --rm app python -m app.cli refresh [--store SLUG]`
+- Reaplicar categorías y agrupación (sin red): `docker compose run --rm app python -m app.cli reclassify`
 
 ## Estructura
-- `app/connectors/`: un conector por plataforma; interfaz en `base.py`.
+- `app/connectors/`: un conector por plataforma (`vtex.py`, `shopify.py`); interfaz en `base.py`.
+- `app/categories.py` + `config/categories.toml`: reglas editables de categorías.
+- `app/grouping.py`: cuándo dos publicaciones son el mismo producto
+  (marca + modelo + color + condición). `app/products.py` lo aplica en la base.
 - `app/http.py`: robots.txt, pausas, timeout y reintentos de toda consulta a tiendas.
 - `app/validation.py`: limpieza de datos de tiendas y precios a entero.
 - `app/ingest.py`: guarda publicaciones y precios; fallos por tienda.
@@ -60,6 +64,9 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - `tests/fixtures/`: respuestas guardadas de tiendas reales.
 
 ## Lecciones
+- Lee el robots.txt de una tienda antes de la primera consulta a su API,
+  también al investigar. Dimarsa prohíbe `/api/` y se consultó sin
+  revisarlo en la fase 1.
 - La búsqueda `ft=` de VTEX es aproximada: para verificar un producto usa
   su id, no el texto.
 - VTEX informa precio aun sin stock: manda `AvailableQuantity`/`IsAvailable`.

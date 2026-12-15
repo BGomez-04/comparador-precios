@@ -157,3 +157,12 @@ def test_non_json_or_unexpected_shape_is_a_fetch_error(recorder_factory):
         with rec.client(pause_seconds=0) as client:
             with pytest.raises(FetchError):
                 list(VtexConnector(client).fetch(STORE))
+
+
+def test_same_connector_parses_a_second_real_vtex_store():
+    products = json.loads(fixture_text("vtex/audiomusica_audifonos_page1.json"), parse_float=Decimal)
+    listings = [l for p in products for l in parse_product(p, "www.audiomusica.com")]
+    assert [l.model_hint for l in listings] == ["BH470", "HDJ-CUE 1", "ATH-M40X"]
+    assert all(l.url.startswith("https://www.audiomusica.com/") for l in listings)
+    assert all(l.price_clp is None or (type(l.price_clp) is int and l.price_clp > 0) for l in listings)
+    assert any(l.available for l in listings)

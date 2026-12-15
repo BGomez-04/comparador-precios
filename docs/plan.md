@@ -1,10 +1,10 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 2 cerrada, esperando aprobación del commit.**
+Estado: **Fase 3 cerrada, esperando aprobación del commit.**
 Última actualización: 2026-12-15.
 
-Tiendas elegidas: Casa Royal, Dimarsa y Audiomusica (VTEX), y Acer Store
-(Shopify).
+Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
+Dimarsa quedó fuera: su robots.txt prohíbe `/api/` y `fq=`.
 
 ## 1. Investigación de tiendas (fase 1)
 
@@ -21,7 +21,7 @@ Conteo de resultados de búsqueda por término, medido el 2026-12-15.
 | Tienda | Plataforma | Audio | Teclados | Mouse | Monitores | robots.txt | Términos |
 |---|---|---|---|---|---|---|---|
 | Casa Royal (casaroyal.cl) | VTEX | 148 | 87 | 126 | 15 (casi todos portátiles) | No bloquea `/api` | Sin cláusula sobre acceso automatizado. El contenido es suyo; permite copiarlo "a los efectos de ver información". |
-| Dimarsa (dimarsa.cl) | VTEX | 78 | 14 | 51 | 0 | No bloquea `/api` | Sin cláusula sobre acceso automatizado (secciones 1 a 11 leídas). |
+| ~~Dimarsa (dimarsa.cl)~~ | VTEX | 78 | 14 | 51 | 0 | **Prohíbe `/api/` y `fq=`.** En la fase 1 lo marqué como permitido sin haberlo leído (error corregido en la fase 3). | Sin cláusula sobre acceso automatizado (secciones 1 a 11 leídas). |
 | Acer Store (acerstore.cl) | Shopify | 1 | 1 | 2 | 23 | No bloquea `/products.json` | Sin cláusula sobre acceso automatizado. Operada por Netnow. |
 | Audiomusica (audiomusica.com) | VTEX | 281 | 205* | 0 | 131* | No bloquea `/api` | Sin cláusula sobre acceso automatizado. |
 
@@ -29,9 +29,9 @@ Conteo de resultados de búsqueda por término, medido el 2026-12-15.
 estudio. Sirve para audio y para probar las reglas de categorías, no para
 teclados ni monitores de computador.
 
-Marcas en común entre Casa Royal y Dimarsa: Logitech, JBL, Philips, Aiwa,
-Genius y Sony. Ejemplo real: Logitech G305 Azul a $46.990 en Casa Royal y
-a $69.990 en Dimarsa.
+Las marcas en común entre Casa Royal y Dimarsa (Logitech, JBL, Philips) se
+midieron consultando la API de Dimarsa en contra de su robots.txt. Ese dato
+no se usa.
 
 ### Descartadas
 
@@ -54,8 +54,34 @@ a $69.990 en Dimarsa.
   entre tiendas.
 - **Ninguna tienda entrega EAN ni modelo en un campo aparte.** El modelo sale
   del título (G305, M170, MK250). La agrupación será conservadora.
-- **Hay duplicados dentro de una misma tienda.** Dimarsa tiene el mismo G305
-  Azul dos veces con precios distintos. Cada publicación se guarda por separado.
+- **Puede haber duplicados dentro de una misma tienda.** Cada publicación se
+  guarda por separado.
+
+### Problema en fase 3: no hay productos comparables
+
+Prueba real del 2026-12-15 con las 3 tiendas activas:
+
+- 727 publicaciones en total: Casa Royal 560, Audiomusica 130 y Acer
+  Store 37.
+- 0 productos en más de una tienda. Incluso ignorando color y condición, no
+  se repite ningún par marca más modelo entre tiendas.
+- Solo dos marcas aparecen en dos tiendas (Behringer y Audio-Technica, en
+  Casa Royal y Audiomusica), y con productos distintos.
+
+La agrupación funciona, como muestran los tests, pero estas tiendas no venden
+lo mismo. Opciones pendientes de decisión:
+
+1. **Seguir con 3 tiendas.** Cumple "productos reales de al menos 3
+   tiendas", pero la app sería un monitor de precios con pocas o ninguna
+   comparación.
+2. **Buscar una cuarta tienda** que venda las marcas de Casa Royal
+   (Logitech, JBL, Redragon, UGREEN), revisando primero robots.txt y
+   términos. Puede no haber ninguna.
+
+**Decisión (2026-12-15): seguir con 3 tiendas.** La app funciona como
+monitor de precios (historial, bajas y avisos) y compara solo cuando un
+producto aparece en más de una tienda. El README lo dirá claramente. La
+agrupación queda lista por si se suma una tienda después.
 
 ## 2. Decisiones técnicas
 
@@ -140,7 +166,7 @@ precio, se actualiza la demo y se ve el aviso.
 |---|---|---|
 | 1 | Investigación y plan | ✅ |
 | 2 | Docker Compose, base de datos, migraciones, conector VTEX con Casa Royal de punta a punta y tests con respuestas guardadas | ✅ |
-| 3 | Conector Shopify, resto de las tiendas, reglas de categorías, agrupación y tests | 2 |
+| 3 | Conector Shopify, resto de las tiendas, reglas de categorías, agrupación y tests | ✅ |
 | 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | 3 |
 | 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | 4 |
 | 6 | Tienda demo y prueba de "exactamente un aviso" | 5 |
@@ -166,3 +192,12 @@ precio, se actualiza la demo y se ve el aviso.
     ningún precio en 0, en 51 segundos con 17 consultas.
   - Comprobado contra la tienda que una publicación sin precio estaba
     realmente sin stock: VTEX igual informa precio en ese caso.
+- 2026-12-15: fase 3 en curso (sin commit). Hecho y probado:
+  - 108 tests pasan.
+  - Conector Shopify (Acer Store, con filtro por etiquetas).
+  - Reglas editables de categorías en `config/categories.toml`.
+  - Agrupación por marca, modelo, color y condición, con tabla `products`
+    (migración 0002) y comando `reclassify`.
+  - Prueba real: el cliente bloqueó Dimarsa por su robots.txt. Se retiró
+    de la configuración y su respuesta guardada se borró de los tests.
+  - Decisión del usuario: seguir con 3 tiendas.

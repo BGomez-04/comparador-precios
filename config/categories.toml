@@ -1,0 +1,71 @@
+# Reglas para convertir las categorías de cada tienda a las nuestras.
+#
+# Se revisan en orden y gana la primera que calce. Lo que no calce con
+# ninguna queda en "sin_clasificar".
+#
+# Categorías: audio, teclados, mouse, monitores, sin_clasificar.
+#
+# Campos de cada regla (todos opcionales menos category; usa al menos uno de
+# store, store_category o title_any):
+#   store          = slug de la tienda (ver config/stores.toml)
+#   store_category = frase que debe aparecer en la categoría de la tienda
+#   title_any      = basta con que una de estas frases esté en el título
+#   title_none     = ninguna de estas frases puede estar en el título
+#
+# Las frases se comparan sin mayúsculas, sin tildes y por palabra completa
+# ("monitor" no calza con "monitoreo").
+#
+# Tras editar este archivo: docker compose run --rm app python -m app.cli reclassify
+
+# 1. Accesorios que no son el producto en sí.
+[[rule]]
+category = "sin_clasificar"
+title_any = [
+  "mousepad", "mouse pad", "pad mouse", "alfombrilla",
+  "presentador", "soporte", "funda", "estuche", "almohadillas",
+  "repuesto", "receptor",
+]
+
+# 2. Audiomusica: solo leemos sus categorías de audio.
+[[rule]]
+category = "audio"
+store = "audiomusica"
+
+# 3. Kits de teclado con mouse cuentan como teclado.
+[[rule]]
+category = "teclados"
+title_any = ["teclado y mouse", "teclado mouse", "kit teclado", "combo teclado"]
+
+# 4. Por palabras del título. Audio va antes que mouse para que
+#    "Audífonos Minnie Mouse" quede en audio.
+[[rule]]
+category = "audio"
+title_any = [
+  "audifono", "audifonos", "headset", "auricular", "auriculares", "earbuds",
+  "buds", "parlante", "parlantes", "soundbar", "barra de sonido",
+]
+
+[[rule]]
+category = "teclados"
+title_any = ["teclado", "teclados", "keyboard"]
+
+[[rule]]
+category = "mouse"
+title_any = ["mouse"]
+
+[[rule]]
+category = "monitores"
+title_any = ["monitor", "monitores"]
+
+# 5. Si el título no lo dice, por la categoría de la tienda.
+[[rule]]
+category = "audio"
+store_category = "audifonos"
+
+[[rule]]
+category = "audio"
+store_category = "parlantes"
+
+[[rule]]
+category = "monitores"
+store_category = "monitores"
