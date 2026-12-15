@@ -14,6 +14,17 @@
         <input type="search" name="q" value="{{ q }}" placeholder="Buscar: G305, JBL, monitor 27…" aria-label="Buscar productos" maxlength="100">
         <button type="submit">Buscar</button>
       </form>
+      <nav class="top-links" aria-label="Cuenta">
+        <a href="/favoritos">★ Favoritos</a>
+        {% if is_admin %}
+        <form action="/salir" method="post" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="link">Salir</button>
+        </form>
+        {% else %}
+        <a href="/admin?next={{ current_path | urlencode }}">Ingresar</a>
+        {% endif %}
+      </nav>
     </div>
   </header>
 

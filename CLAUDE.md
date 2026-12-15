@@ -48,8 +48,10 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - Levantar todo: `docker compose up --build`
 - Correr tests: `docker compose run --rm app pytest`
 - Migrar la base de datos: `docker compose run --rm app alembic upgrade head`
-- Actualizar precios a mano: `docker compose run --rm app python -m app.cli refresh [--store SLUG]`
+- Actualizar precios a mano (y revisar favoritos): `docker compose run --rm app python -m app.cli refresh [--store SLUG]`
 - Reaplicar categorías y agrupación (sin red): `docker compose run --rm app python -m app.cli reclassify`
+- Probar Telegram: `docker compose run --rm app python -m app.cli telegram-test`
+- Ver el worker (cada 6 h): `docker compose logs -f worker`
 
 ## Estructura
 - `app/connectors/`: un conector por plataforma (`vtex.py`, `shopify.py`); interfaz en `base.py`.
@@ -61,6 +63,10 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - `app/ingest.py`: guarda publicaciones y precios; fallos por tienda.
 - `app/web.py` + `app/templates/` + `app/static/`: páginas (sin JavaScript).
   `app/catalog.py` hace las consultas; `app/charts.py` dibuja el historial en SVG.
+- `app/alerts.py`: reglas de aviso (puras, con tests) y su lado en la base.
+  `app/cycle.py` une actualizar, avisar y enviar; `app/worker.py` lo repite.
+- `app/telegram.py`: envío. El token va en la URL: nunca registrar URLs ni errores de httpx.
+- `app/admin.py`: clave de administrador (cookie firmada, token de formulario).
 - `app/models.py` y `migrations/`: tablas (SQLAlchemy y Alembic).
 - `config/stores.toml`: tiendas y categorías que se leen.
 - `tests/fixtures/`: respuestas guardadas de tiendas reales.

@@ -107,3 +107,50 @@ class FetchRun(Base):
     listings_seen: Mapped[int] = mapped_column(Integer, default=0)
     readings_saved: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class Favorite(Base):
+    """A product the user follows, with the state needed to decide alerts.
+
+    reference_price: the price when marked, then the price of the last alert.
+    target_armed: a target alert may fire; re-armed when the price goes back above the target.
+    """
+
+    __tablename__ = "favorites"
+    __table_args__ = (
+        CheckConstraint("target_price IS NULL OR target_price > 0", name="target_positive"),
+        CheckConstraint("reference_price IS NULL OR reference_price > 0", name="reference_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), unique=True)
+    target_price: Mapped[int | None] = mapped_column(Integer)
+    reference_price: Mapped[int | None] = mapped_column(Integer)
+    last_price: Mapped[int | None] = mapped_column(Integer)
+    last_alert_price: Mapped[int | None] = mapped_column(Integer)
+    target_armed: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Alert(Base):
+    """An alert decided for a favorite. Saved before sending, so it is never decided twice."""
+
+    __tablename__ = "alerts"
+    __table_args__ = (CheckConstraint("new_price > 0 AND old_price > 0", name="alert_prices_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    favorite_id: Mapped[int | None] = mapped_column(ForeignKey("favorites.id", ondelete="SET NULL"), index=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"))
+    product_name: Mapped[str] = mapped_column(String(300))
+    store_name: Mapped[str] = mapped_column(String(100))
+    is_demo: Mapped[bool] = mapped_column(default=False)
+    reasons: Mapped[str] = mapped_column(String(50))  # "baja", "objetivo" or "baja,objetivo"
+    old_price: Mapped[int] = mapped_column(Integer)
+    new_price: Mapped[int] = mapped_column(Integer)
+    percent: Mapped[int] = mapped_column(Integer)
+    target_price: Mapped[int | None] = mapped_column(Integer)
+    url: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)

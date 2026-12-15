@@ -1,6 +1,6 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 4 cerrada y commiteada. Sigue la fase 5.**
+Estado: **Fase 5 cerrada y commiteada. Sigue la fase 6.**
 Última actualización: 2026-12-15.
 
 Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
@@ -168,7 +168,7 @@ precio, se actualiza la demo y se ve el aviso.
 | 2 | Docker Compose, base de datos, migraciones, conector VTEX con Casa Royal de punta a punta y tests con respuestas guardadas | ✅ |
 | 3 | Conector Shopify, resto de las tiendas, reglas de categorías, agrupación y tests | ✅ |
 | 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | ✅ |
-| 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | 4 |
+| 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | ✅ |
 | 6 | Tienda demo y prueba de "exactamente un aviso" | 5 |
 | 7 | Publicación, README con capturas, arquitectura y decisiones | 6-7 |
 
@@ -214,3 +214,26 @@ precio, se actualiza la demo y se ve el aviso.
     Los colores del gráfico pasan el validador de daltonismo.
   - Pendiente por falta de datos: aún no hay bajas reales ni productos en
     más de una tienda. Lo de varias tiendas se probó con datos sintéticos.
+- 2026-12-15: fase 5 cerrada. Hecho y probado:
+  - 185 tests pasan (51 nuevos). Las reglas de aviso se escribieron
+    primero como tests: baja de 5% exacta y justo bajo 5%, redondeo con
+    enteros, referencia que se mueve al último aviso, cruce y rearme del
+    objetivo, baja y objetivo en un solo aviso, nunca dos avisos seguidos
+    por el mismo precio, y sin stock, error o precio 0 que no cuentan.
+  - Un aviso se guarda antes de enviarse. Si Telegram falla, se reintenta
+    en el ciclo siguiente (hasta 5 veces) sin decidirlo de nuevo.
+  - Favoritos con precio objetivo opcional. Si el producto se reagrupa,
+    el favorito pasa al producto nuevo.
+  - Clave de administrador: cookie firmada con HMAC (sin dependencias
+    nuevas), HttpOnly y SameSite=Strict, token en cada formulario, chequeo
+    de origen y bloqueo tras 5 claves erradas. Sin `ADMIN_KEY`, la
+    escritura queda desactivada.
+  - Worker en Docker Compose. Calcula la próxima vuelta desde la última
+    actualización guardada, así un reinicio no vuelve a consultar las
+    tiendas antes de tiempo.
+  - Encontrado por un test: httpx registraba la URL de Telegram, que
+    contiene el token. Se silenció ese registro y hay un test que lo cuida.
+  - Revisado en el navegador con una clave de prueba temporal: ingresar,
+    marcar, objetivo, quitar y salir.
+  - Envío real probado con `telegram-test`: Telegram aceptó el mensaje. El bot y
+    sus datos están en `.env` (fuera de git).

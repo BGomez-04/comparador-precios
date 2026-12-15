@@ -205,3 +205,22 @@ th { font-size: .8rem; color: var(--muted); font-weight: 600; }
 }
 
 .foot { color: var(--muted); font-size: .8rem; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--line); margin-top: 24px; }
+
+/* Header links, favorites and admin */
+.top-links { display: flex; gap: 14px; align-items: center; font-size: .92rem; }
+.top-links a { text-decoration: none; }
+form.inline { display: inline; margin: 0; }
+button.link { background: none; color: var(--accent); padding: 0; font-weight: 400; text-decoration: underline; }
+@media (prefers-color-scheme: dark) { button.link { color: var(--accent); } }
+.small { font-size: .82rem; }
+.fav-box { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.fav-on { margin: 0; font-size: .92rem; }
+.fav-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.fav-form label { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; color: var(--muted); }
+.fav-form input { width: 9em; }
+.narrow { max-width: 480px; }
+.login { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.login label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+.login input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.page-title { font-size: 1.4rem; margin: 18px 0 4px; }
+.notice.warn { padding: 8px 10px; border-radius: 8px; }

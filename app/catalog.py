@@ -215,3 +215,8 @@ def _offers(session: Session, product_id: int | None = None) -> list[tuple[Offer
             )
         )
     return result
+
+
+def product_offers(session: Session, product_id: int) -> list[Offer]:
+    """Current offers of one product (price is None when out of stock)."""
+    return [offer for offer, _ in _offers(session, product_id)]

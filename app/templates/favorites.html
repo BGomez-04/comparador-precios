@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Favoritos · Comparador de precios{% endblock %}
+{% block content %}
+<h1 class="page-title">★ Favoritos</h1>
+<p class="muted">Los precios se revisan cada 6 horas. Hay aviso por Telegram si un favorito baja 5% o más
+  desde el último aviso (o desde que se marcó), o si llega a su precio objetivo. Nunca dos avisos seguidos por el mismo precio.</p>
+
+{% if rows %}
+<table class="favs">
+  <thead><tr><th>Producto</th><th class="num">Hoy</th><th class="num">Referencia</th><th class="num">Objetivo</th><th></th></tr></thead>
+  <tbody>
+  {% for favorite, card, best in rows %}
+  <tr>
+    <td>
+      <a href="/producto/{{ card.id }}">{{ card.name }}</a>
+      {% if card.is_demo %}<span class="badge demo">DEMO</span>{% endif %}
+      {% if best %}<br><span class="muted small">{{ best.store_name }}</span>{% endif %}
+    </td>
+    <td class="num">{% if best %}{{ best.price | clp }}{% else %}<span class="out">Sin stock</span>{% endif %}</td>
+    <td class="num">{{ favorite.reference_price | clp }}</td>
+    <td class="num">{{ favorite.target_price | clp if favorite.target_price else '—' }}</td>
+    <td>
+      {% if is_admin %}
+      <form action="/favoritos/{{ card.id }}/quitar" method="post" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="volver" value="/favoritos">
+        <button type="submit" class="link">Quitar</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <p>Todavía no hay favoritos.</p>
+  <p>{% if is_admin %}Márcalos desde la ficha de un producto.{% else %}<a href="/admin?next=/favoritos">Ingresa con la clave</a> para marcarlos.{% endif %}</p>
+</div>
+{% endif %}
+
+<section>
+  <h2>Últimos avisos</h2>
+  {% if alerts %}
+  <table class="alerts">
+    <thead><tr><th>Fecha (hora de Chile)</th><th>Producto</th><th class="num">Antes → ahora</th><th>Envío</th></tr></thead>
+    <tbody>
+    {% for a in alerts %}
+    <tr>
+      <td>{{ a.created_at | local_time }}</td>
+      <td>
+        {% if a.product_id %}<a href="/producto/{{ a.product_id }}">{{ a.product_name }}</a>{% else %}{{ a.product_name }}{% endif %}
+        {% if a.is_demo %}<span class="badge demo">DEMO</span>{% endif %}
+        <br><span class="muted small">{{ a.store_name }} · {{ 'baja y objetivo' if a.reasons == 'baja,objetivo' else a.reasons }}</span>
+      </td>
+      <td class="num">{{ a.old_price | clp }} → {{ a.new_price | clp }}<br><span class="down">▼ {{ a.percent }}%</span></td>
+      <td>
+        {% if a.sent_at %}✓ Enviado
+        {% elif a.attempts >= 5 %}✕ No se pudo enviar
+        {% else %}⏳ Pendiente{% endif %}
+        {% if a.last_error and not a.sent_at %}<br><span class="muted small">{{ a.last_error }}</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Todavía no hay avisos.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Comparador de precios{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  {% if link %}<p><a href="{{ link }}">Continuar</a></p>{% endif %}
+</section>
+{% endblock %}

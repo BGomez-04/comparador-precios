@@ -21,6 +21,31 @@
     {% if lowest %}
     <p class="lowest">Precio más bajo registrado: <strong>{{ lowest[0] | clp }}</strong> en {{ lowest[2] }}, el {{ lowest[1] | local_time }}.</p>
     {% endif %}
+
+    <div class="fav-box">
+      {% if favorite %}
+      <p class="fav-on">★ En favoritos{% if favorite.target_price %} · precio objetivo {{ favorite.target_price | clp }}{% endif %}.
+        Avisa si baja 5% o más{% if favorite.reference_price %} desde {{ favorite.reference_price | clp }}{% endif %}{% if favorite.target_price %} o si llega al objetivo{% endif %}.</p>
+      {% endif %}
+      {% if is_admin %}
+      <form action="/favoritos/{{ product.id }}" method="post" class="fav-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Precio objetivo (opcional)
+          <input type="text" inputmode="numeric" name="objetivo" maxlength="12" placeholder="$0"
+                 value="{{ favorite.target_price if favorite and favorite.target_price else '' }}">
+        </label>
+        <button type="submit">{{ 'Guardar objetivo' if favorite else '★ Agregar a favoritos' }}</button>
+      </form>
+      {% if favorite %}
+      <form action="/favoritos/{{ product.id }}/quitar" method="post" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="link">Quitar de favoritos</button>
+      </form>
+      {% endif %}
+      {% elif not favorite %}
+      <p class="muted small"><a href="/admin?next={{ current_path | urlencode }}">Ingresa con la clave</a> para seguir este producto.</p>
+      {% endif %}
+    </div>
   </div>
 </article>
 

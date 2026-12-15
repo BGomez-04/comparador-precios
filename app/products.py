@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.categories import UNCLASSIFIED, Rule, classify
 from app.grouping import group_key
-from app.models import Listing, Product, Store
+from app.models import Favorite, Listing, Product, Store
 
 
 def classify_listings(session: Session, rules: list[Rule], listings: Iterable[Listing]) -> None:
@@ -33,6 +33,7 @@ def assign_products(session: Session, listings: Iterable[Listing], now: datetime
     }
 
     touched: set[int] = set()
+    moved: dict[int, set[int]] = {}  # old product -> products its listings went to
     for listing in listings:
         key = keys[listing.id]
         if key:
@@ -50,10 +51,39 @@ def assign_products(session: Session, listings: Iterable[Listing], now: datetime
                 session.flush()
         if listing.product_id is not None:
             touched.add(listing.product_id)
+            if listing.product_id != product.id:
+                moved.setdefault(listing.product_id, set()).add(product.id)
         listing.product_id = product.id
         touched.add(product.id)
     session.flush()
+    _carry_favorites(session, moved)
     refresh_products(session, touched)
+
+
+def _carry_favorites(session: Session, moved: dict[int, set[int]]) -> None:
+    """A product about to disappear hands its favorite to the product its listings joined.
+
+    Only when that destination is unambiguous and not a favorite already; otherwise the
+    favorite goes away with the product (ON DELETE CASCADE).
+    """
+    if not moved:
+        return
+    emptied = set(
+        session.scalars(
+            select(Product.id)
+            .where(Product.id.in_(moved))
+            .where(~exists().where(Listing.product_id == Product.id))
+        )
+    )
+    favorites = {f.product_id: f for f in session.scalars(select(Favorite))}
+    for old_id in emptied:
+        destinations = moved[old_id]
+        if old_id in favorites and len(destinations) == 1:
+            new_id = next(iter(destinations))
+            if new_id not in favorites:
+                favorites[old_id].product_id = new_id
+                favorites[new_id] = favorites.pop(old_id)
+    session.flush()
 
 
 def refresh_products(session: Session, product_ids: Iterable[int]) -> None:

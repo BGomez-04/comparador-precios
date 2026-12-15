@@ -14,6 +14,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Web app. Applies the migrations on start.
   app:
     build: .
     env_file:
@@ -28,6 +29,29 @@ services:
       - .:/app
     depends_on:
       db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Updates prices every 6 hours, checks favorites and sends Telegram alerts.
+  worker:
+    build: .
+    command: ["python", "-m", "app.worker"]
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://precios:${POSTGRES_PASSWORD:-precios_local}@db:5432/precios
+    volumes:
+      - .:/app
+    depends_on:
+      app:
         condition: service_healthy
 
 volumes:

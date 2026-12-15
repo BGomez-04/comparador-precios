@@ -1,16 +1,22 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 DEFAULT_USER_AGENT = "ComparadorPreciosCL/0.1 (proyecto personal de portafolio)"
 
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str
+    database_url: str = field(repr=False)
     user_agent: str
     request_pause_seconds: float
     stores_file: str
     categories_file: str
+    refresh_interval_hours: float = 6
+    # Secrets: never printed (repr=False) and only read from the environment (.env).
+    admin_key: str = field(default="", repr=False)
+    telegram_bot_token: str = field(default="", repr=False)
+    telegram_chat_id: str = field(default="", repr=False)
+    cookie_secure: bool = False
 
 
 def get_settings() -> Settings:
@@ -22,4 +28,9 @@ def get_settings() -> Settings:
         request_pause_seconds=float(os.environ.get("REQUEST_PAUSE_SECONDS", "2")),
         stores_file=os.environ.get("STORES_FILE", "config/stores.toml"),
         categories_file=os.environ.get("CATEGORIES_FILE", "config/categories.toml"),
+        refresh_interval_hours=float(os.environ.get("REFRESH_INTERVAL_HOURS", "6")),
+        admin_key=os.environ.get("ADMIN_KEY", ""),
+        telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", ""),
+        telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", ""),
+        cookie_secure=os.environ.get("COOKIE_SECURE", "").lower() in ("1", "true", "yes"),
     )

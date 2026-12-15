@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Ingresar · Comparador de precios{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>Clave de administrador</h1>
+  {% if not enabled %}
+  <p class="notice warn">La escritura está desactivada: falta <code>ADMIN_KEY</code> en el archivo <code>.env</code> del servidor.</p>
+  {% elif is_admin %}
+  <p>Ya ingresaste. Puedes marcar favoritos desde la ficha de cada producto.</p>
+  <p><a href="{{ next }}">Volver</a></p>
+  {% else %}
+  <p class="muted">Leer el sitio es público. Para marcar favoritos y cambiar datos se necesita la clave.</p>
+  {% if error == 'clave' %}<p class="notice warn" role="alert">Clave incorrecta.</p>{% endif %}
+  {% if error == 'bloqueado' %}<p class="notice warn" role="alert">Demasiados intentos fallidos. Espera 15 minutos.</p>{% endif %}
+  <form action="/admin" method="post" class="login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Clave <input type="password" name="key" autocomplete="current-password" required maxlength="500"></label>
+    <button type="submit">Ingresar</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
