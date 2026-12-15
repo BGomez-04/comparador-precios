@@ -39,3 +39,14 @@ include_tags = [
   "outlet monitores pc", "outlet - monitor gamer", "outlet - monitor pc",
   "headset", "mouse", "accesorios",
 ]
+
+# Tienda de demostración: productos ficticios de la marca DemoTech cuyos precios
+# se cambian desde /demo. Se lee con el conector Shopify real, pero sus solicitudes
+# se responden dentro de la app (el dominio .invalid no existe en internet).
+# Todo lo que viene de aquí se muestra marcado como DEMO.
+[[store]]
+slug = "demo"
+name = "Tienda Demo"
+platform = "shopify"
+base_url = "https://demo.preciostech.invalid"
+is_demo = true

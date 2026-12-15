@@ -1,6 +1,6 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 5 cerrada y commiteada. Sigue la fase 6.**
+Estado: **Fase 6 cerrada y commiteada. Sigue la fase 7.**
 Última actualización: 2026-12-15.
 
 Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
@@ -155,10 +155,15 @@ Cada tienda se actualiza por separado. Tras 3 fallos seguidos queda "con
 problemas" y la interfaz lo muestra. Un éxito la resetea.
 
 ### Tienda demo
-Es un endpoint de la propia app con formato Shopify
-(`/demo-store/products.json`). Así la demo pasa por el conector real. Se
-muestra marcada como **DEMO**. Desde un formulario protegido se baja un
-precio, se actualiza la demo y se ve el aviso.
+Productos ficticios de la marca DemoTech, para que nunca se agrupen con
+productos reales. Se leen con el conector Shopify real y el mismo cliente
+HTTP (robots.txt y `products.json`), pero las solicitudes al dominio
+`demo.preciostech.invalid` se responden dentro de la app desde la tabla
+`demo_products`. El dominio `.invalid` está reservado, así que la demo nunca
+sale a internet. Se muestra marcada como **DEMO** en tarjetas, ficha,
+favoritos y avisos. En `/demo`, con la clave, se cambia un precio, la demo
+se actualiza al instante y se ve el aviso. "Restablecer" vuelve a los
+precios originales y reinicia los favoritos demo para repetir la prueba.
 
 ## 4. Fases
 
@@ -169,7 +174,7 @@ precio, se actualiza la demo y se ve el aviso.
 | 3 | Conector Shopify, resto de las tiendas, reglas de categorías, agrupación y tests | ✅ |
 | 4 | Interfaz: inicio, buscador, categorías, filtros, orden, ficha con historial | ✅ |
 | 5 | Favoritos, worker cada 6 h, Telegram, reglas de aviso y tests | ✅ |
-| 6 | Tienda demo y prueba de "exactamente un aviso" | 5 |
+| 6 | Tienda demo y prueba de "exactamente un aviso" | ✅ |
 | 7 | Publicación, README con capturas, arquitectura y decisiones | 6-7 |
 
 ## 5. Pendiente de decidir
@@ -237,3 +242,15 @@ precio, se actualiza la demo y se ve el aviso.
     marcar, objetivo, quitar y salir.
   - Envío real probado con `telegram-test`: Telegram aceptó el mensaje. El bot y
     sus datos están en `.env` (fuera de git).
+- 2026-12-15: fase 6 cerrada. Hecho y probado:
+  - 197 tests pasan (12 nuevos). La demo pasa por robots.txt,
+    `products.json` y el conector Shopify; una tienda demo nunca usa el
+    conector de red; los productos demo no se agrupan con los reales.
+  - Test de punta a punta por la web: bajar 10% da exactamente un aviso;
+    repetir el precio o bajar 2% más no avisa; sin stock no avisa;
+    restablecer permite repetir la demo; cambiar precios exige la clave.
+  - Prueba real en el navegador con Telegram: marcar el mouse demo,
+    bajarlo de $24.990 a $22.490 → 1 aviso, enviado. Guardar el mismo
+    precio otra vez → 0 avisos. En la base queda exactamente 1 aviso.
+  - El mouse demo quedó como favorito y su aviso en el historial, como
+    ejemplo para la fase 7.

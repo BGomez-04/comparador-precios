@@ -61,7 +61,7 @@
       <td class="num">
         {% if o.price %}{{ o.price | clp }}{% if o.drop_pct %}<br><span class="down">▼ {{ o.drop_pct }}%</span>{% endif %}{% else %}<span class="out">Sin stock</span>{% endif %}
       </td>
-      <td><a class="go" href="{{ o.url }}" rel="noopener noreferrer nofollow" target="_blank">Ver en tienda ↗</a></td>
+      <td>{% if o.store_is_demo %}<a class="go" href="/demo">Ver en la demo</a>{% else %}<a class="go" href="{{ o.url }}" rel="noopener noreferrer nofollow" target="_blank">Ver en tienda ↗</a>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>

@@ -154,3 +154,20 @@ class Alert(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class DemoProduct(Base):
+    """A product of the demo store. Fictitious brand, so it never groups with real products."""
+
+    __tablename__ = "demo_products"
+    __table_args__ = (CheckConstraint("price > 0 AND base_price > 0", name="demo_price_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    variant_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    handle: Mapped[str] = mapped_column(String(100), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    product_type: Mapped[str] = mapped_column(String(50))
+    tags: Mapped[str] = mapped_column(String(200), default="")
+    base_price: Mapped[int] = mapped_column(Integer)  # price restored by "Restablecer"
+    price: Mapped[int] = mapped_column(Integer)
+    available: Mapped[bool] = mapped_column(default=True)

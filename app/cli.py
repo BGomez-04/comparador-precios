@@ -12,6 +12,7 @@ import sys
 from app.categories import load_rules
 from app.connectors import build_connectors
 from app.cycle import run_cycle
+from app.demo import with_demo
 from app.db import make_engine, make_session_factory
 from app.http import PoliteClient
 from app.ingest import reclassify_all
@@ -58,7 +59,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     with PoliteClient(settings.user_agent, pause_seconds=settings.request_pause_seconds) as client:
-        result = run_cycle(session_factory, configs, build_connectors(client), rules, send)
+        connectors = with_demo(build_connectors(client), configs, session_factory, settings.user_agent)
+        result = run_cycle(session_factory, configs, connectors, rules, send, demo_url=f"{settings.public_base_url}/demo")
 
     for r in result.stores:
         if r.ok:

@@ -74,5 +74,5 @@ def session_factory(engine):
     yield make_session_factory(engine)
     with engine.begin() as conn:
         conn.execute(
-            text("TRUNCATE stores, products, listings, price_readings, fetch_runs, favorites, alerts RESTART IDENTITY CASCADE")
+            text("TRUNCATE stores, products, listings, price_readings, fetch_runs, favorites, alerts, demo_products RESTART IDENTITY CASCADE")
         )

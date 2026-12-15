@@ -224,3 +224,12 @@ button.link { background: none; color: var(--accent); padding: 0; font-weight: 4
 .login input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .page-title { font-size: 1.4rem; margin: 18px 0 4px; }
 .notice.warn { padding: 8px 10px; border-radius: 8px; }
+
+/* Demo store */
+.notice.ok { background: var(--down-soft); color: var(--down); padding: 8px 10px; border-radius: 8px; }
+.steps { padding-left: 20px; font-size: .95rem; }
+.demo-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.demo-form input[type="text"] { width: 8em; }
+.reset-demo { margin-top: 10px; }
+.alert-list { padding-left: 18px; font-size: .92rem; }
+.alert-list li { margin-bottom: 4px; }

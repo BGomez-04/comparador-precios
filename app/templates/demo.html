@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Tienda demo · Comparador de precios{% endblock %}
+{% block content %}
+<h1 class="page-title"><span class="badge demo">DEMO</span> Tienda de demostración</h1>
+<p class="notice demo-note">Estos productos y precios <strong>son ficticios</strong> (marca DemoTech). Sirven para
+  ver un aviso sin esperar a que baje un precio real. La tienda demo se lee con el mismo conector
+  que las tiendas Shopify reales y siempre aparece marcada como DEMO.</p>
+
+{% if not enabled %}
+<p class="notice warn">La tienda demo no está en <code>config/stores.toml</code>.</p>
+{% else %}
+
+<ol class="steps">
+  <li>Marca un producto demo como favorito desde su ficha{% if not is_admin %} (necesitas <a href="/admin?next=/demo">ingresar con la clave</a>){% endif %}.</li>
+  <li>Bájale el precio aquí: 5% o más, o por debajo de su precio objetivo.</li>
+  <li>La demo se actualiza al instante y llega <strong>un</strong> aviso por Telegram. Repetir el mismo precio no avisa de nuevo.</li>
+</ol>
+
+{% if result %}
+<p class="notice ok" role="status">Demo actualizada. Avisos nuevos: <strong>{{ result[0] }}</strong>
+  · enviados por Telegram: {{ result[1] }}{% if result[2] %} · con error: {{ result[2] }} (se reintenta en la próxima actualización){% endif %}.</p>
+{% endif %}
+{% if estado == 'restablecido' %}<p class="notice ok" role="status">Precios restablecidos. Los favoritos demo vuelven a partir desde el precio original.</p>{% endif %}
+{% if estado == 'precio' %}<p class="notice warn" role="alert">Precio no válido. Usa un número mayor que 0, por ejemplo 35.990.</p>{% endif %}
+{% if estado == 'falla' %}<p class="notice warn" role="alert">No se pudo leer la tienda demo.</p>{% endif %}
+
+<table class="demo">
+  <thead><tr><th>Producto</th><th class="num">Precio en la demo</th><th>Favorito</th>{% if is_admin %}<th>Cambiar precio</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for demo, product_id, offer, favorite in rows %}
+  <tr>
+    <td>
+      {% if product_id %}<a href="/producto/{{ product_id }}">{{ demo.title }}</a>{% else %}{{ demo.title }}{% endif %}
+      <br><span class="muted small">Precio original {{ demo.base_price | clp }}</span>
+    </td>
+    <td class="num">{% if demo.available %}{{ demo.price | clp }}{% else %}<span class="out">Sin stock</span>{% endif %}</td>
+    <td>{% if favorite %}★{% if favorite.target_price %} objetivo {{ favorite.target_price | clp }}{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+    {% if is_admin %}
+    <td>
+      <form action="/demo/{{ demo.id }}" method="post" class="demo-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="text" inputmode="numeric" name="precio" value="{{ demo.price }}" maxlength="12" aria-label="Nuevo precio de {{ demo.title }}">
+        <label class="small"><input type="checkbox" name="disponible" value="si"{% if demo.available %} checked{% endif %}> Con stock</label>
+        <button type="submit">Guardar y actualizar</button>
+      </form>
+    </td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if is_admin %}
+<form action="/demo-restablecer" method="post" class="reset-demo">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button type="submit" class="link">Restablecer precios originales</button>
+</form>
+{% endif %}
+
+<section>
+  <h2>Últimos avisos de la demo</h2>
+  {% if alerts %}
+  <ul class="alert-list">
+    {% for a in alerts %}
+    <li><span class="badge demo">DEMO</span> {{ a.created_at | local_time }} · {{ a.product_name }}:
+      {{ a.old_price | clp }} → {{ a.new_price | clp }} (▼ {{ a.percent }}%)
+      · {% if a.sent_at %}✓ enviado{% elif a.attempts >= 5 %}✕ no enviado{% else %}⏳ pendiente{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Todavía no hay avisos de la demo.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

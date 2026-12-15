@@ -1,11 +1,12 @@
 """Pages: home with search and filters, product page, favorites and admin login.
 
-Reading is public. Every write (favorites, logout) requires the admin key.
+Reading is public. Every write (favorites, demo prices, logout) requires the admin key.
 """
 
 import math
 import re
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
@@ -14,18 +15,21 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.admin import AdminAuth, key_matches
 from app.alerts import remove_favorite, save_favorite
-from app.catalog import SORTS, Filters, apply_filters, load_cards, load_detail, store_statuses
-from app.categories import CATEGORY_LABELS
+from app.catalog import SORTS, Filters, apply_filters, load_cards, load_detail, product_offers, store_statuses
+from app.categories import CATEGORY_LABELS, load_rules
 from app.charts import history_svg
 from app.db import utcnow
 from app.db_session import get_db
+from app.demo import ensure_seed, rebaseline_demo_favorites, refresh_demo, reset_prices, set_price
 from app.formatting import clp, local_time
-from app.models import Alert, Favorite, Product
+from app.models import Alert, DemoProduct, Favorite, Listing, Product, Store
 from app.settings import get_settings
+from app.store_config import StoreConfig, load_store_configs
+from app.telegram import TelegramSender
 
 PAGE_SIZE = 48
 MAX_SLOTS = 8
@@ -241,3 +245,117 @@ def favorites_page(request: Request, db: Session = Depends(get_db), auth: AdminA
         request, "favorites.html",
         {**_store_context(db, request, auth), "q": "", "rows": rows, "alerts": alerts},
     )
+
+
+# --- demo store ---------------------------------------------------------------------------
+
+
+@dataclass
+class DemoEnv:
+    cfg: StoreConfig | None
+    rules: list
+    send: Callable[[str], None]
+    user_agent: str
+    demo_url: str
+
+
+def get_demo_env() -> DemoEnv:
+    settings = get_settings()
+    cfg = next((c for c in load_store_configs(settings.stores_file) if c.is_demo), None)
+    return DemoEnv(
+        cfg=cfg,
+        rules=load_rules(settings.categories_file),
+        send=TelegramSender(settings.telegram_bot_token, settings.telegram_chat_id),
+        user_agent=settings.user_agent,
+        demo_url=f"{settings.public_base_url}/demo",
+    )
+
+
+def _demo_rows(db: Session, cfg: StoreConfig | None) -> list[tuple]:
+    """(demo product, product id on the site or None, current offer or None, favorite or None)."""
+    ensure_seed(db)
+    db.commit()
+    listings = {}
+    if cfg is not None:
+        listings = {
+            l.external_id: l
+            for l in db.scalars(select(Listing).join(Store, Store.id == Listing.store_id).where(Store.slug == cfg.slug))
+        }
+    rows = []
+    for demo in db.scalars(select(DemoProduct).order_by(DemoProduct.id)):
+        listing = listings.get(str(demo.variant_id))
+        product_id = listing.product_id if listing else None
+        offer = None
+        favorite = None
+        if product_id:
+            offer = next((o for o in product_offers(db, product_id) if o.listing_id == listing.id), None)
+            favorite = db.scalar(select(Favorite).where(Favorite.product_id == product_id))
+        rows.append((demo, product_id, offer, favorite))
+    return rows
+
+
+@router.get("/demo", response_class=HTMLResponse)
+def demo_page(request: Request, db: Session = Depends(get_db), auth: AdminAuth = Depends(get_auth),
+              env: DemoEnv = Depends(get_demo_env), avisos: int | None = None, enviados: int | None = None,
+              fallidos: int | None = None, estado: str = ""):
+    demo_alerts = db.scalars(
+        select(Alert).where(Alert.is_demo).order_by(Alert.created_at.desc(), Alert.id.desc()).limit(10)
+    ).all()
+    return templates.TemplateResponse(
+        request, "demo.html",
+        {**_store_context(db, request, auth), "q": "", "enabled": env.cfg is not None,
+         "rows": _demo_rows(db, env.cfg), "alerts": demo_alerts,
+         "result": None if avisos is None else (avisos, enviados or 0, fallidos or 0),
+         "estado": estado if estado in ("restablecido", "falla", "precio") else ""},
+    )
+
+
+def _run_demo(db: Session, env: DemoEnv) -> str:
+    result = refresh_demo(_session_factory_of(db), env.cfg, env.rules, env.send, env.user_agent,
+                          demo_url=env.demo_url)
+    if not result.stores[0].ok:
+        return urlencode({"estado": "falla"})
+    return urlencode({"avisos": result.alerts_created, "enviados": result.alerts_sent,
+                      "fallidos": result.alerts_failed})
+
+
+@router.post("/demo/{demo_id}")
+def demo_set_price(request: Request, demo_id: int, csrf: str = Form(""), precio: str = Form(""),
+                   disponible: str = Form(""), db: Session = Depends(get_db),
+                   auth: AdminAuth = Depends(get_auth), env: DemoEnv = Depends(get_demo_env)):
+    if not auth.may_write(request, csrf):
+        return _forbidden(request, db, auth)
+    if env.cfg is None:
+        raise HTTPException(status_code=404, detail="La tienda demo no está configurada")
+    price = parse_price(precio)
+    if price is None or price <= 0:
+        return RedirectResponse("/demo?estado=precio", status_code=303)
+    try:
+        set_price(db, demo_id, price, available=disponible == "si")
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Producto demo no encontrado") from None
+    except ValueError:
+        return RedirectResponse("/demo?estado=precio", status_code=303)
+    db.commit()
+    return RedirectResponse(f"/demo?{_run_demo(db, env)}", status_code=303)
+
+
+@router.post("/demo-restablecer")
+def demo_reset(request: Request, csrf: str = Form(""), db: Session = Depends(get_db),
+               auth: AdminAuth = Depends(get_auth), env: DemoEnv = Depends(get_demo_env)):
+    if not auth.may_write(request, csrf):
+        return _forbidden(request, db, auth)
+    if env.cfg is None:
+        raise HTTPException(status_code=404, detail="La tienda demo no está configurada")
+    ensure_seed(db)
+    reset_prices(db)
+    db.commit()
+    _run_demo(db, env)
+    rebaseline_demo_favorites(db)
+    db.commit()
+    return RedirectResponse("/demo?estado=restablecido", status_code=303)
+
+
+def _session_factory_of(db: Session) -> sessionmaker[Session]:
+    """A factory bound to the same engine as the request's session."""
+    return sessionmaker(bind=db.get_bind(), expire_on_commit=False)

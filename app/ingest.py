@@ -97,7 +97,8 @@ def refresh_all(
 ) -> list[RefreshResult]:
     results = []
     for cfg in configs:
-        connector = connectors.get(cfg.platform)
+        # A store may have its own connector (the demo store); otherwise its platform's.
+        connector = connectors.get(cfg.slug) or (None if cfg.is_demo else connectors.get(cfg.platform))
         if connector is None:
             results.append(RefreshResult(cfg.slug, ok=False, error=f"sin conector para {cfg.platform}"))
             continue

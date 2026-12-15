@@ -17,6 +17,8 @@ class Settings:
     telegram_bot_token: str = field(default="", repr=False)
     telegram_chat_id: str = field(default="", repr=False)
     cookie_secure: bool = False
+    # Address of this site, for links in demo alerts (the demo store has no real site).
+    public_base_url: str = "http://127.0.0.1:8000"
 
 
 def get_settings() -> Settings:
@@ -33,4 +35,5 @@ def get_settings() -> Settings:
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", ""),
         telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", ""),
         cookie_secure=os.environ.get("COOKIE_SECURE", "").lower() in ("1", "true", "yes"),
+        public_base_url=os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:8000").rstrip("/"),
     )

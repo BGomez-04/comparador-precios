@@ -135,8 +135,11 @@ def remove_favorite(session: Session, product_id: int) -> None:
         session.flush()
 
 
-def check_favorites(session: Session, now: datetime) -> list[Alert]:
-    """Evaluate every favorite against its current best price and save the alerts it produces."""
+def check_favorites(session: Session, now: datetime, demo_url: str | None = None) -> list[Alert]:
+    """Evaluate every favorite against its current best price and save the alerts it produces.
+
+    demo_url: link used for demo offers, whose store address is not a real site.
+    """
     created = []
     for favorite in session.scalars(select(Favorite).order_by(Favorite.id)):
         best = _best_offer(session, favorite.product_id)
@@ -156,7 +159,7 @@ def check_favorites(session: Session, now: datetime) -> list[Alert]:
             new_price=decision.new_price,
             percent=decision.percent,
             target_price=favorite.target_price,
-            url=best.url,
+            url=demo_url if best.store_is_demo and demo_url else best.url,
             created_at=now,
             attempts=0,
         )

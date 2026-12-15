@@ -67,6 +67,8 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
   `app/cycle.py` une actualizar, avisar y enviar; `app/worker.py` lo repite.
 - `app/telegram.py`: envío. El token va en la URL: nunca registrar URLs ni errores de httpx.
 - `app/admin.py`: clave de administrador (cookie firmada, token de formulario).
+- `app/demo.py`: tienda demo (DemoTech). Se lee con el conector Shopify real por un
+  transporte interno; su dominio `.invalid` nunca sale a internet. Página en `/demo`.
 - `app/models.py` y `migrations/`: tablas (SQLAlchemy y Alembic).
 - `config/stores.toml`: tiendas y categorías que se leen.
 - `tests/fixtures/`: respuestas guardadas de tiendas reales.

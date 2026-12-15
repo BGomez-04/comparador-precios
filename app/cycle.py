@@ -29,11 +29,16 @@ class CycleResult:
     alerts_failed: int = 0
 
 
-def run_alerts(session_factory: sessionmaker[Session], send: Callable[[str], None], now: datetime | None = None) -> CycleResult:
+def run_alerts(
+    session_factory: sessionmaker[Session],
+    send: Callable[[str], None],
+    now: datetime | None = None,
+    demo_url: str | None = None,
+) -> CycleResult:
     result = CycleResult()
     now = now or utcnow()
     with session_factory() as session:
-        result.alerts_created = len(check_favorites(session, now))
+        result.alerts_created = len(check_favorites(session, now, demo_url))
         session.commit()
     with session_factory() as session:
         result.alerts_sent, result.alerts_failed = send_pending(session, send, now)
@@ -47,10 +52,11 @@ def run_cycle(
     connectors: Mapping[str, Connector],
     rules: Sequence[Rule],
     send: Callable[[str], None],
+    demo_url: str | None = None,
 ) -> CycleResult:
     stores = refresh_all(session_factory, configs, connectors, rules)
     try:
-        result = run_alerts(session_factory, send)
+        result = run_alerts(session_factory, send, demo_url=demo_url)
     except Exception:
         log.exception("No se pudieron revisar los favoritos")
         result = CycleResult()
