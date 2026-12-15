@@ -52,6 +52,7 @@ Stack: Python, FastAPI, PostgreSQL, Docker Compose, pytest.
 - Reaplicar categorías y agrupación (sin red): `docker compose run --rm app python -m app.cli reclassify`
 - Probar Telegram: `docker compose run --rm app python -m app.cli telegram-test`
 - Ver el worker (cada 6 h): `docker compose logs -f worker`
+- Publicación: `render.yaml` (Render) + `.github/workflows/actualizar-precios.yml` (cada 6 h)
 
 ## Estructura
 - `app/connectors/`: un conector por plataforma (`vtex.py`, `shopify.py`); interfaz en `base.py`.

@@ -181,3 +181,22 @@ def test_unknown_product_is_404_for_admin(client, product_id):
     login(client)
     csrf = csrf_of(client, "/")
     assert client.post("/favoritos/999999", data={"csrf": csrf}).status_code == 404
+
+
+def test_write_behind_an_https_proxy_accepts_the_public_origin(session_factory, product_id):
+    # On Render, TLS ends at the proxy: the app sees http, the browser sends https://<site>.
+    client = make_client(session_factory)
+    get_auth_override = app.dependency_overrides[get_auth]
+    auth = get_auth_override()
+    auth.public_origin = "https://precios.onrender.com"
+    try:
+        login(client)
+        csrf = csrf_of(client, f"/producto/{product_id}")
+        ok = client.post(f"/favoritos/{product_id}", data={"csrf": csrf},
+                         headers={"origin": "https://precios.onrender.com"}, follow_redirects=False)
+        assert ok.status_code == 303
+        bad = client.post(f"/favoritos/{product_id}", data={"csrf": csrf},
+                          headers={"origin": "https://precios.onrender.com.evil.example"})
+        assert bad.status_code == 403
+    finally:
+        app.dependency_overrides.clear()

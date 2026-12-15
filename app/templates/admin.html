@@ -7,6 +7,10 @@
   <p class="notice warn">La escritura está desactivada: falta <code>ADMIN_KEY</code> en el archivo <code>.env</code> del servidor.</p>
   {% elif is_admin %}
   <p>Ya ingresaste. Puedes marcar favoritos desde la ficha de cada producto.</p>
+  <form action="/admin/actualizar" method="post" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit">Actualizar precios ahora</button>
+  </form>
   <p><a href="{{ next }}">Volver</a></p>
   {% else %}
   <p class="muted">Leer el sitio es público. Para marcar favoritos y cambiar datos se necesita la clave.</p>

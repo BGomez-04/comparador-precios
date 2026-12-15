@@ -12,11 +12,12 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import tasks
 from app.admin import AdminAuth, key_matches
 from app.alerts import remove_favorite, save_favorite
 from app.catalog import SORTS, Filters, apply_filters, load_cards, load_detail, product_offers, store_statuses
@@ -46,7 +47,7 @@ router = APIRouter()
 @lru_cache
 def get_auth() -> AdminAuth:
     settings = get_settings()
-    return AdminAuth(settings.admin_key, settings.cookie_secure)
+    return AdminAuth(settings.admin_key, settings.cookie_secure, public_origin=settings.public_base_url)
 
 
 def parse_price(value: str | None) -> int | None:
@@ -359,3 +360,37 @@ def demo_reset(request: Request, csrf: str = Form(""), db: Session = Depends(get
 def _session_factory_of(db: Session) -> sessionmaker[Session]:
     """A factory bound to the same engine as the request's session."""
     return sessionmaker(bind=db.get_bind(), expire_on_commit=False)
+
+
+# --- update started from outside (scheduler) or from the admin page -------------------------
+
+
+@router.post("/tareas/actualizar")
+def task_update(request: Request, auth: AdminAuth = Depends(get_auth)):
+    """For a scheduler: header 'Authorization: Bearer <ADMIN_KEY>'. Starts one update."""
+    header = request.headers.get("authorization", "")
+    token = header[len("Bearer "):] if header.startswith("Bearer ") else ""
+    if not auth.enabled or auth.limiter.blocked() or not key_matches(auth.key, token[:500]):
+        if auth.enabled and token:
+            auth.limiter.failed()
+        return JSONResponse({"estado": "no autorizado"}, status_code=401)
+    state = tasks.start_update()
+    status = {"iniciada": 202, "en curso": 409, "reciente": 200}[state]
+    return JSONResponse({"estado": state}, status_code=status)
+
+
+@router.post("/admin/actualizar", response_class=HTMLResponse)
+def admin_update(request: Request, csrf: str = Form(""), db: Session = Depends(get_db),
+                 auth: AdminAuth = Depends(get_auth)):
+    if not auth.may_write(request, csrf):
+        return _forbidden(request, db, auth)
+    state = tasks.start_update()
+    text = {
+        "iniciada": "Actualización iniciada. Toma un par de minutos; recarga el catálogo después.",
+        "en curso": "Ya hay una actualización en curso.",
+        "reciente": "La última actualización fue hace menos de una hora. Se omite para no recargar a las tiendas.",
+    }[state]
+    return templates.TemplateResponse(
+        request, "message.html",
+        {**_store_context(db, request, auth), "q": "", "title": "Actualizar precios", "text": text, "link": "/"},
+    )

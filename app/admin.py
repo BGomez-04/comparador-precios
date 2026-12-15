@@ -79,9 +79,11 @@ class LoginLimiter:
 
 
 class AdminAuth:
-    def __init__(self, key: str, secure_cookie: bool):
+    def __init__(self, key: str, secure_cookie: bool, public_origin: str | None = None):
         self.key = key
         self.secure_cookie = secure_cookie
+        # Public address (https://site) when TLS ends at a proxy and the app itself sees http.
+        self.public_origin = public_origin
         self.limiter = LoginLimiter()
 
     @property
@@ -102,7 +104,7 @@ class AdminAuth:
         if not hmac.compare_digest(token, self.csrf_for(request)):
             return False
         origin = request.headers.get("origin")
-        if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
+        if origin and origin not in (f"{request.url.scheme}://{request.url.netloc}", self.public_origin):
             return False
         return True
 

@@ -1,0 +1,37 @@
+# Every 6 hours, ask the published app to update prices (Render's free plan has
+# no background worker). Needs two repository secrets: SITE_URL and ADMIN_KEY.
+name: Actualizar precios
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"  # minute 17 to avoid the busiest top of the hour
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Llamar a la app
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$ADMIN_KEY" ]; then
+            echo "Faltan los secretos SITE_URL y ADMIN_KEY: no se hace nada."
+            exit 0
+          fi
+          # The free service may be asleep: the first call wakes it up (about a minute).
+          for attempt in 1 2 3 4; do
+            code=$(curl -s -o response.txt -w "%{http_code}" --max-time 120 -X POST \
+              -H "Authorization: Bearer $ADMIN_KEY" "${SITE_URL%/}/tareas/actualizar") || code=000
+            echo "Intento $attempt: HTTP $code $(cat response.txt 2>/dev/null)"
+            case "$code" in
+              200|202|409) exit 0 ;;
+              401) echo "Clave rechazada: revisa el secreto ADMIN_KEY."; exit 1 ;;
+            esac
+            sleep 30
+          done
+          exit 1

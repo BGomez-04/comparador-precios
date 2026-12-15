@@ -1,6 +1,6 @@
 # Plan: comparador y monitor de precios
 
-Estado: **Fase 6 cerrada y commiteada. Sigue la fase 7.**
+Estado: **Fase 7: código listo y probado; falta publicar (GitHub y Render).**
 Última actualización: 2026-12-15.
 
 Tiendas activas: Casa Royal y Audiomusica (VTEX), y Acer Store (Shopify).
@@ -179,8 +179,9 @@ precios originales y reinicia los favoritos demo para repetir la prueba.
 
 ## 5. Pendiente de decidir
 
-- **Dónde publicar (fase 7):** se decide al llegar.
-- **Bot de Telegram (fase 5):** el usuario crea el bot con BotFather y lo
+- **Dónde publicar (fase 7):** decidido: Render gratis (web + PostgreSQL) y GitHub
+  Actions cada 6 h para actualizar, porque el plan gratis no tiene worker.
+- **Bot de Telegram (fase 5):** hecho. El usuario creó el bot con BotFather y lo
   deja en `.env`.
 
 ## 6. Avance
@@ -254,3 +255,18 @@ precios originales y reinicia los favoritos demo para repetir la prueba.
     precio otra vez → 0 avisos. En la base queda exactamente 1 aviso.
   - El mouse demo quedó como favorito y su aviso en el historial, como
     ejemplo para la fase 7.
+- 2026-12-15: fase 7, código listo y probado (sin publicar todavía):
+  - 211 tests pasan (14 nuevos).
+  - Condiciones de Render verificadas en su documentación: el sitio se
+    duerme tras 15 min sin visitas (cerca de 1 min en despertar), la base
+    gratis vence a los 30 días y no hay worker gratis.
+  - App lista para Render: usa el puerto que entrega Render, acepta su URL
+    de base `postgres://`, confía en el https del proxy, y toma su dirección
+    pública de `RENDER_EXTERNAL_URL`. Simulado en local con `PORT=10000`.
+  - Actualización sin worker: `POST /tareas/actualizar` con la clave de
+    administrador (una a la vez; se omite si la anterior fue hace menos de
+    una hora), llamado por GitHub Actions cada 6 h. Botón "Actualizar
+    precios ahora" en `/admin`.
+  - `render.yaml`, workflow de GitHub, README con capturas, arquitectura y
+    decisiones.
+  - Historial de git revisado antes de publicar: sin `.env` ni tokens.

@@ -1,0 +1,33 @@
+# Render Blueprint: free web service (Docker) + free PostgreSQL.
+# Secrets are typed in the Render dashboard (sync: false), never stored here.
+# Free plan limits: the web service sleeps after 15 min without visits (about
+# 1 min to wake up) and the free database expires 30 days after creation.
+services:
+  - type: web
+    name: comparador-precios
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: precios-db
+          property: connectionString
+      - key: ADMIN_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REQUEST_PAUSE_SECONDS
+        value: "2"
+
+databases:
+  - name: precios-db
+    plan: free
+    region: virginia
+    databaseName: precios
+    user: precios
