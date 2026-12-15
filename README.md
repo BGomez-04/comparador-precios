@@ -4,7 +4,7 @@ Reúne audífonos, teclados, mouse y monitores de tres tiendas chilenas, guarda
 el historial de cada precio y avisa por **Telegram** cuando baja un producto
 que sigues.
 
-Hecho con Python, FastAPI, PostgreSQL y Docker.
+**Sitio:** <https://comparador-precios-k672.onrender.com> (plan gratis: si está dormido, tarda cerca de un minuto en abrir) · Hecho con Python, FastAPI, PostgreSQL y Docker.
 
 ![Catálogo filtrado por mouse](docs/screenshots/catalogo.jpg)
 
